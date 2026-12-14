@@ -1212,16 +1212,32 @@ message OptimizeResponse {
     bool swap_applied = 4;
 }
 
+// Sensitive request. Never log SQL, options, literals or the upstream error.
+// Replay the original Rewrite inputs to recover name mappings. For nonempty
+// errors, missing SQL, failed replay or incomplete redaction must yield a
+// fixed withheld message, never the original upstream text.
 message RewriteErrorMessageRequest {
     string sql = 1;
     string error_message = 2;
     repeated RewriteOption options = 3;
+    // Exact SQL sent upstream. When absent, use the replay result for
+    // legacy callers. A present but empty value is invalid.
+    optional string executed_sql = 4;
+    // Additional secrets from the original rewrite, including ephemeral
+    // credentials. Check these even when the SQL fragment is incomplete.
+    repeated string redacted_literals = 5;
+    // Apply the same metadata policy as the original Rewrite request.
+    bool refuse_metadata_access = 6;
 }
 
 message RewriteErrorMessageResponse {
     RewriteCode code = 1;
     string message = 2;
     string error_after_rewrite = 3;
+    // True only after honoring the execution context and redaction policy.
+    // Clients using any new request field must withhold the error when
+    // false, including responses from older servers.
+    bool execution_context_applied = 4;
 }
 
 // How ClickHouse generates a declared column value. The initial snapshot-query
