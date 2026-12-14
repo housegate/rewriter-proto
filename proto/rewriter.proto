@@ -1215,7 +1215,12 @@ message OptimizeResponse {
 // Sensitive request. Never log SQL, options, literals or the upstream error.
 // Replay the original Rewrite inputs to recover name mappings. For nonempty
 // errors, missing SQL, failed replay or incomplete redaction must yield a
-// fixed withheld message, never the original upstream text.
+// fixed withheld message, never the original upstream text. Withholding
+// returns Success, a nonsensitive reason in message and the following in
+// error_after_rewrite (one line):
+// Query failed. The error details were withheld: the rewriter could not map them back to the original query within its limits.
+// Forward this request intact. An intermediary dropping fields invalidates
+// the execution-context acknowledgement.
 message RewriteErrorMessageRequest {
     string sql = 1;
     string error_message = 2;
@@ -1224,7 +1229,8 @@ message RewriteErrorMessageRequest {
     // legacy callers. A present but empty value is invalid.
     optional string executed_sql = 4;
     // Additional secrets from the original rewrite, including ephemeral
-    // credentials. Check these even when the SQL fragment is incomplete.
+    // credentials. Upstream text may be quoted, escaped or truncated.
+    // Withhold the entire error when this list is nonempty.
     repeated string redacted_literals = 5;
     // Apply the same metadata policy as the original Rewrite request.
     bool refuse_metadata_access = 6;
@@ -1234,7 +1240,9 @@ message RewriteErrorMessageResponse {
     RewriteCode code = 1;
     string message = 2;
     string error_after_rewrite = 3;
-    // True only after honoring the execution context and redaction policy.
+    // True only for a successfully inverted error with execution context
+    // (fields 4-6). False for legacy requests, empty errors and withholding.
+    // Future policy extensions require a distinct acknowledgement.
     // Clients using any new request field must withhold the error when
     // false, including responses from older servers.
     bool execution_context_applied = 4;
