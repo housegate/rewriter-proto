@@ -29,9 +29,10 @@ func TestErrorExecutionContext(t *testing.T) {
 		}
 	}
 	var resp RewriteErrorMessageResponse
-	if resp.GetExecutionContextApplied() {
+	if err := proto.Unmarshal([]byte("\x1a\x03old"), &resp); err != nil || resp.GetExecutionContextApplied() {
 		t.Fatal("legacy response acknowledged execution context")
 	}
+	resp.Reset()
 	resp.ExecutionContextApplied = true
 	wire, err := proto.Marshal(&resp)
 	if err != nil || string(wire) != "\x20\x01" {
