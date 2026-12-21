@@ -11,7 +11,11 @@ tools:
 	go install google.golang.org/protobuf/cmd/protoc-gen-go@$(PROTOC_GEN_GO_VERSION)
 	go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@$(PROTOC_GEN_GO_GRPC_VERSION)
 
+# Remove every file under gen/ first, except the hand-written contract tests
+# (gen/pb/*_test.go), so a stale or hand-added file shows up in `verify`
+# instead of surviving.
 proto:
+	[ ! -d gen ] || find gen -type f ! -path 'gen/pb/*_test.go' -delete
 	buf generate
 
 lint:
