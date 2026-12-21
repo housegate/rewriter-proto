@@ -3170,6 +3170,14 @@ func (x *AnalyzeSnapshotQueryResponse) GetReadTableIds() []string {
 }
 
 // Exact scratch location for one analyzed read table.
+//
+// The caller owns scratch_database and scratch_table: it creates the scratch
+// table, and it alone authorizes these names as the relation the prepared SQL
+// reads. The caller MUST pass each as one plain name, of a database and of a
+// table: never a qualified name, a quoted or escaped form, or SQL text. The
+// rewriter handles each as one identifier, emits it as a single identifier in
+// the prepared SQL and never interprets it as SQL. It rejects an empty or
+// whitespace-only name, and one that holds a NUL byte, with INVALID_INPUT.
 type SnapshotScratchBinding struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	TableId         string                 `protobuf:"bytes,1,opt,name=table_id,json=tableId,proto3" json:"table_id,omitempty"`
